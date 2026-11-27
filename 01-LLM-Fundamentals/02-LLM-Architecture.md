@@ -1,0 +1,123 @@
+# Large Language Models (LLMs)
+
+## What is an LLM?
+
+A **Large Language Model (LLM)** is a generative AI model trained on very large amounts of text and code. It learns patterns in language, such as grammar, facts, writing styles, and relationships between ideas.
+
+An LLM does not search its training data like a database. Instead, it generates text by repeatedly predicting the most likely next **token** from the context it has received.
+
+**Examples:** GPT, Llama, Gemini, Claude, and Mistral.
+
+## What can an LLM do?
+
+- Answer questions and hold conversations
+- Summarize, rewrite, translate, and classify text
+- Generate emails, articles, and reports
+- Write, explain, and debug code
+- Extract information from documents
+- Help with reasoning, planning, and brainstorming
+
+## How an LLM works
+
+When you send a prompt to an LLM, it follows this general flow:
+
+```text
+User prompt
+    -> Tokenization
+    -> Token embeddings + position information
+    -> Transformer layers
+    -> Probability for the next token
+    -> Generated response
+```
+
+1. **Input:** The user provides a prompt, such as `Explain photosynthesis simply`.
+2. **Tokenization:** The prompt is split into smaller pieces called tokens.
+3. **Embeddings:** Each token is converted into a list of numbers (a vector) that represents its meaning.
+4. **Transformer processing:** Transformer layers examine the relationship between tokens and the surrounding context.
+5. **Next-token prediction:** The model produces probabilities for possible next tokens and selects one according to its generation settings.
+6. **Repetition:** The selected token is added to the context, and the model predicts another token. This continues until the response is complete.
+7. **Decoding:** The generated tokens are converted back into readable text.
+
+## LLM architecture
+
+Most modern LLMs use the **Transformer** architecture. GPT-style models specifically use a **decoder-only Transformer** because it is effective at generating text one token at a time.
+
+```text
+Tokens
+  -> Token Embeddings + Positional Embeddings
+  -> [Transformer Block] x N
+       -> Masked Multi-Head Self-Attention
+       -> Add & Normalize
+       -> Feed-Forward Neural Network
+       -> Add & Normalize
+  -> Linear Output Layer
+  -> Next-token probabilities
+```
+
+### Main components
+
+| Component | Purpose |
+| --- | --- |
+| **Tokenizer** | Converts text into tokens and converts output tokens back into text. |
+| **Token embedding** | Maps each token ID to a vector of numbers. |
+| **Positional embedding** | Adds information about a token's position, because Transformers do not inherently know word order. |
+| **Self-attention** | Lets each token focus on the most relevant earlier tokens in the context. |
+| **Multi-head attention** | Uses several attention heads so the model can learn different relationships at the same time. |
+| **Feed-forward network** | Processes each token representation to learn more complex patterns. |
+| **Residual connections and normalization** | Help information and gradients flow reliably through many layers. |
+| **Output layer** | Produces a probability distribution over the model's vocabulary for the next token. |
+
+### Why is attention important?
+
+Attention helps an LLM decide which earlier words matter when interpreting or generating a token. For example, in the sentence below, the word `it` should be connected to `book`.
+
+> I put the book on the table because it was heavy.
+
+In a decoder-only LLM, **causal masking** prevents a token from looking ahead at future tokens. This lets the model generate text in order, using only the prompt and text generated so far.
+
+## Tokens
+
+A **token** is the unit of text that an LLM reads and generates. A token may be a whole word, part of a word, punctuation, a number, or a space. The exact token split depends on the tokenizer used by a model.
+
+For example, a word such as `unhappiness` may be represented as one token or split into smaller parts, such as `un`, `happi`, and `ness`.
+
+### Why tokens matter
+
+- **Context window:** An LLM can consider only a limited number of tokens at one time.
+- **Cost:** Many AI services calculate usage by input and output tokens.
+- **Speed:** More tokens usually mean more processing time.
+- **Output length:** The maximum response length is usually measured in tokens.
+
+As a rough English-language estimate, one token is about 3 to 4 characters, or roughly three-fourths of a word. This is only an approximation; code, numbers, and non-English text can tokenize very differently.
+
+## Tokenization
+
+**Tokenization** is the process of converting text into token IDs that an LLM can process.
+
+```text
+Text:       "Learning LLMs is fun!"
+Tokenizer:  ["Learning", " L", "LM", "s", " is", " fun", "!"]
+Token IDs:  [ ... numerical IDs ... ]
+```
+
+The example token split is illustrative. A different tokenizer may divide the same text differently.
+
+Common tokenization approaches include:
+
+- **Word-based tokenization:** Splits text into words. It is simple, but struggles with new or rare words.
+- **Character-based tokenization:** Splits text into individual characters. It handles any text but creates long sequences.
+- **Subword tokenization:** Splits text into frequently occurring word pieces. It balances vocabulary size and flexibility, so it is widely used in LLMs.
+
+Popular subword algorithms include Byte Pair Encoding (BPE), WordPiece, and SentencePiece.
+
+## Training and use
+
+An LLM is usually developed in three broad stages:
+
+1. **Pre-training:** The model learns general language patterns by predicting missing or next tokens from a large dataset.
+2. **Fine-tuning or alignment:** The model is adapted to follow instructions, be more helpful, or perform a specific task.
+3. **Inference:** Users send prompts to the trained model, and it generates responses token by token.
+
+## Important limitations
+
+LLMs generate likely text, not guaranteed truth. They can make mistakes, reflect bias in their training data, or produce confident but unsupported answers (hallucinations). Verify important outputs and avoid sharing sensitive information unless the tool is approved for it.
