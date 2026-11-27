@@ -36,8 +36,8 @@ As a rough English-language estimate, one token is about 3 to 4 characters, or a
 
 ```mermaid
 flowchart LR
-    A[Raw text: "Learning LLMs is fun!"] --> B[Tokenizer]
-    B --> C[Tokens: Learning, L, LM, s, is, fun, !]
+    A[Raw text: Learning LLMs is fun] --> B[Tokenizer]
+    B --> C[Tokens: Learning, L, LM, s, is, fun]
     C --> D[Encoder]
     D --> E[Token IDs: numerical values]
     E --> F[LLM processes IDs as embeddings]
