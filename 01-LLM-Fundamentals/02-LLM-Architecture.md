@@ -121,3 +121,6 @@ An LLM is usually developed in three broad stages:
 ## Important limitations
 
 LLMs generate likely text, not guaranteed truth. They can make mistakes, reflect bias in their training data, or produce confident but unsupported answers (hallucinations). Verify important outputs and avoid sharing sensitive information unless the tool is approved for it.
+
+
+
