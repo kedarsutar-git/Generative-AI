@@ -116,6 +116,46 @@ For example, a word such as `unhappiness` may be represented as one token or spl
 
 As a rough English-language estimate, one token is about 3 to 4 characters, or roughly three-fourths of a word. This is only an approximation; code, numbers, and non-English text can tokenize very differently.
 
+## Context window
+
+A **context window** is the maximum number of tokens an LLM can consider in a single request. It is the model's working memory for the current interaction.
+
+The context can include:
+
+- System instructions and application rules
+- Earlier messages in the conversation
+- The user's current prompt
+- Attached or retrieved document text
+- Tool outputs
+- Tokens reserved for the model's response
+
+```text
+Total context window
+| system instructions | chat history | current prompt | retrieved content | response tokens |
+```
+
+For example, if a model has an 8,000-token context window and the prompt plus conversation history uses 6,500 tokens, at most about 1,500 tokens remain for the response. In practice, applications often reserve part of the window for the expected output.
+
+### Why the context window matters
+
+- **Memory within a chat:** The model can use earlier information only while it remains in the available context.
+- **Document handling:** Long documents may need to be split into smaller chunks before they are sent to the model.
+- **Output length:** A long input leaves fewer tokens available for the answer.
+- **Cost and latency:** Larger inputs generally take more time and may cost more to process.
+- **Accuracy:** Important instructions or facts can be lost if they are omitted, truncated, or buried in an overly large context.
+
+### What happens when the context is too long?
+
+An LLM cannot process more tokens than its context-window limit. An application may reject the request, shorten the input, remove older messages, summarize previous content, or split the work into multiple requests.
+
+### Managing long context
+
+- Keep prompts focused and remove irrelevant chat history.
+- Summarize earlier discussion before continuing a long conversation.
+- Split large documents into meaningful chunks.
+- Use retrieval-augmented generation (RAG) to fetch only the most relevant document sections.
+- State critical instructions clearly and include them in the current prompt when needed.
+
 ## Tokenization
 
 **Tokenization** is the process of converting text into token IDs that an LLM can process.
