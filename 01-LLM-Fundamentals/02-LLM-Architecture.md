@@ -42,6 +42,32 @@ User prompt
 
 Most modern LLMs use the **Transformer** architecture. GPT-style models specifically use a **decoder-only Transformer** because it is effective at generating text one token at a time.
 
+### LLM architecture diagram
+
+```mermaid
+flowchart TB
+    A[User prompt] --> B[Tokenizer]
+    B --> C[Token IDs]
+    C --> D[Token embeddings + positional embeddings]
+
+    subgraph T[Decoder-only Transformer blocks x N]
+        E[Masked multi-head self-attention] --> F[Add and normalize]
+        F --> G[Feed-forward neural network]
+        G --> H[Add and normalize]
+    end
+
+    D --> E
+    H --> I[Linear output layer]
+    I --> J[Softmax: next-token probabilities]
+    J --> K[Sampling or token selection]
+    K --> L[Generated next token]
+    L --> M[Detokenizer]
+    M --> N[Readable response]
+    L -. append token and repeat .-> B
+```
+
+The loop represents autoregressive generation: after choosing a token, the LLM adds it to the existing context and predicts the next token until the response is complete.
+
 ```text
 Tokens
   -> Token Embeddings + Positional Embeddings
