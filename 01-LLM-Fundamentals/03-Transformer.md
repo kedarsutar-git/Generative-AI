@@ -130,6 +130,43 @@ The outputs of all heads are combined to produce a richer representation of the 
 
 The original Transformer has two main parts:
 
+### Transformer architecture diagram
+
+```mermaid
+flowchart TB
+    A[Input text] --> B[Tokenizer]
+    B --> C[Token embeddings + positional encoding]
+
+    subgraph ENC[Encoder layer x N]
+        D[Multi-head self-attention] --> E[Add and normalize]
+        E --> F[Feed-forward network]
+        F --> G[Add and normalize]
+    end
+
+    C --> D
+    G --> H[Encoder output / contextual representations]
+
+    I[Previously generated output tokens] --> J[Tokenizer]
+    J --> K[Token embeddings + positional encoding]
+
+    subgraph DEC[Decoder layer x N]
+        L[Masked multi-head self-attention] --> M[Add and normalize]
+        M --> N[Cross-attention]
+        N --> P[Add and normalize]
+        P --> Q[Feed-forward network]
+        Q --> R[Add and normalize]
+    end
+
+    K --> L
+    H --> N
+    R --> S[Linear layer + softmax]
+    S --> T[Next-token probabilities]
+    T --> U[Generated output]
+    U -. next token feeds back .-> I
+```
+
+The diagram represents the original encoder-decoder Transformer. GPT-style LLMs use a decoder-only version: they remove the encoder and cross-attention, then generate text with masked self-attention.
+
 ```text
 Input text
   -> Tokenization
