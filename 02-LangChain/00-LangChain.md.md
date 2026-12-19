@@ -11,6 +11,7 @@
 1. [What is LangChain?](#1-what-is-langchain)
 2. [Why do we need LangChain?](#2-why-do-we-need-langchain)
 3. [The big picture: components map](#3-the-big-picture-components-map)
+   - [3.1 Official component architecture (table + diagram)](#31-official-component-architecture)
 4. [Component 1: Models](#4-component-1-models)
 5. [Component 2: Messages & Prompts](#5-component-2-messages--prompts)
 6. [Component 3: Output (structured output & parsers)](#6-component-3-output-structured-output--parsers)
@@ -121,15 +122,109 @@ flowchart TD
 | 6 | **Tools / Agents** | Let the LLM take actions and decide the steps |
 | 7 | **Memory** | Remember conversation state |
 
+### 3.1 Official component architecture
+
+The LangChain docs ("Conceptual overviews → Component architecture") group everything into **7 categories**:
+
+| Category | Purpose | Key Components | Use Cases |
+|----------|---------|----------------|-----------|
+| **Models** | AI reasoning and generation | Chat models, LLMs, Embedding models | Text generation, reasoning, semantic understanding |
+| **Tools** | External capabilities | APIs, databases, etc. | Web search, data access, computations |
+| **Agents** | Orchestration and reasoning | ReAct agents, tool calling agents | Nondeterministic workflows, decision making |
+| **Memory** | Context preservation | Message history, custom state | Conversations, stateful interactions |
+| **Retrievers** | Information access | Vector retrievers, web retrievers | RAG, knowledge base search |
+| **Document processing** | Data ingestion | Loaders, splitters, transformers | PDF processing, web scraping |
+| **Vector Stores** | Semantic search | Chroma, Pinecone, FAISS | Similarity search, embeddings storage |
+
+**How the 7 categories connect:**
+
+```mermaid
+flowchart TD
+    subgraph INGEST["📥 Data ingestion (done once)"]
+        DP["<b>Document processing</b><br/>Loaders · Splitters · Transformers<br/><i>PDF processing, web scraping</i>"]
+        VS[("<b>Vector Stores</b><br/>Chroma · Pinecone · FAISS<br/><i>Similarity search, embeddings storage</i>")]
+        DP -->|chunks| EMB
+        EMB -->|vectors| VS
+    end
+
+    subgraph BRAIN["🧠 Reasoning"]
+        MOD["<b>Models</b><br/>Chat models · LLMs<br/><i>Text generation, reasoning</i>"]
+        EMB["<b>Embedding models</b><br/><i>Semantic understanding</i>"]
+    end
+
+    subgraph ACCESS["🔎 Information access"]
+        RET["<b>Retrievers</b><br/>Vector retrievers · Web retrievers<br/><i>RAG, knowledge base search</i>"]
+    end
+
+    subgraph ACT["⚙️ Orchestration"]
+        AG["<b>Agents</b><br/>ReAct agents · Tool calling agents<br/><i>Nondeterministic workflows, decision making</i>"]
+        TL["<b>Tools</b><br/>APIs · Databases · etc.<br/><i>Web search, data access, computations</i>"]
+        MEM[("<b>Memory</b><br/>Message history · Custom state<br/><i>Conversations, stateful interactions</i>")]
+    end
+
+    VS --> RET
+    RET -->|"as a tool or context"| AG
+    MOD <--> AG
+    AG <--> TL
+    AG <--> MEM
+    U(["👤 User"]) <--> AG
+```
+
+> 🧠 **Read it as:** *Document processing + Embedding models + Vector stores* **prepare your knowledge** → *Retrievers* **fetch it** → *Agents* **decide** how to use *Models*, *Tools* and *Memory* to answer the user.
+
+**Each category answers one question:**
+
+```mermaid
+mindmap
+  root((LangChain<br/>components))
+    Models
+      Chat models
+      LLMs
+      Embedding models
+    Tools
+      APIs
+      Databases
+    Agents
+      ReAct agents
+      Tool calling agents
+    Memory
+      Message history
+      Custom state
+    Retrievers
+      Vector retrievers
+      Web retrievers
+    Document processing
+      Loaders
+      Splitters
+      Transformers
+    Vector Stores
+      Chroma
+      Pinecone
+      FAISS
+```
+
+| Question | Category |
+|----------|----------|
+| "Who thinks and writes?" | **Models** |
+| "How does it act on the outside world?" | **Tools** |
+| "Who decides what to do next?" | **Agents** |
+| "How does it remember?" | **Memory** |
+| "How does it find the right information?" | **Retrievers** |
+| "How does my raw data get ready?" | **Document processing** |
+| "Where is the searchable knowledge stored?" | **Vector Stores** |
+
+The rest of these notes explain each category in detail (Models → §4, Agents/Tools → §9, Memory → §10, Document processing / Vector stores / Retrievers → §8).
+
 ---
 
 ## 4. Component 1: Models
 
-Two kinds of models:
+Three kinds of models (as listed in the component architecture):
 
 | Model type | Input → Output | Used for |
 |------------|----------------|----------|
-| **Chat model** | messages → message | Chatbots, reasoning, agents |
+| **Chat model** | messages → message | Chatbots, reasoning, agents (the default choice today) |
+| **LLM** (text-in, text-out) | string → string | Plain text generation with the older completion-style interface |
 | **Embedding model** | text → vector (list of numbers) | Search, RAG, similarity |
 
 ```mermaid
@@ -318,6 +413,100 @@ retriever = vector_store.as_retriever(search_kwargs={"k": 3})
 relevant = retriever.invoke("What is the refund policy?")
 ```
 
+### 🔍 Retrieval components in detail
+
+The architecture table splits retrieval into **three categories**: Document processing, Vector Stores and Retrievers.
+
+#### 📄 Document processing: *Data ingestion*
+
+| Component | Job | Examples |
+|-----------|-----|----------|
+| **Loaders** | Read raw sources into `Document` objects (text + metadata) | PDF loader, web page loader, text/CSV loaders |
+| **Splitters** | Cut long documents into smaller chunks | `RecursiveCharacterTextSplitter` |
+| **Transformers** | Clean or enrich documents (e.g. convert HTML to text, add metadata) | HTML-to-text, metadata taggers |
+
+```mermaid
+flowchart LR
+    A["📄 PDF"] --> L["Loader"]
+    B["🌐 Web page"] --> L
+    L --> D["Documents<br/>(page_content + metadata)"]
+    D --> T["Transformers<br/>(clean / enrich)"]
+    T --> S["Splitter"]
+    S --> C["Chunks"]
+```
+
+```python
+from langchain_community.document_loaders import PyPDFLoader, WebBaseLoader
+
+pdf_docs = PyPDFLoader("notes.pdf").load()                      # PDF processing
+web_docs = WebBaseLoader("https://example.com/article").load()  # web scraping
+docs = pdf_docs + web_docs
+```
+
+Each `Document` looks like: `Document(page_content="...text...", metadata={"source": "notes.pdf", "page": 0})`.
+
+#### 🗄️ Vector Stores: *Semantic search*
+
+A vector store **stores embeddings** and finds the chunks whose meaning is closest to a query (**similarity search**).
+
+| Vector store | Type | Good for |
+|--------------|------|----------|
+| **FAISS** | Local library (in memory / on disk) | Fast local experiments |
+| **Chroma** | Local / embedded database | Simple projects and prototypes |
+| **Pinecone** | Hosted cloud service | Production and large scale |
+
+```python
+# FAISS (local)
+from langchain_community.vectorstores import FAISS
+db = FAISS.from_documents(chunks, embeddings)
+
+# Chroma (local database)
+from langchain_chroma import Chroma
+db = Chroma.from_documents(chunks, embeddings)
+
+# Pinecone (cloud) needs an index and API key
+from langchain_pinecone import PineconeVectorStore
+db = PineconeVectorStore.from_documents(chunks, embeddings, index_name="my-index")
+
+# similarity search works the same everywhere
+db.similarity_search("What is the refund policy?", k=3)
+```
+
+> All vector stores share the **same interface**, so you can start with FAISS and move to Pinecone later by changing a few lines.
+
+```mermaid
+flowchart LR
+    Q["Query: 'refund policy'"] --> E["Embedding model"] --> QV["Query vector"]
+    QV --> VS[("Vector store<br/>Chroma · Pinecone · FAISS")]
+    VS --> R["Top-k closest chunks"]
+```
+
+#### 🔎 Retrievers: *Information access*
+
+A **retriever** takes a **question** and returns **relevant documents**. It is a simpler interface than a vector store: it only has to *return documents*, wherever they come from.
+
+| Retriever | Where the documents come from | Use case |
+|-----------|-------------------------------|----------|
+| **Vector retriever** | A vector store | RAG over your own documents |
+| **Web retriever** | The internet or a web/search API (e.g. a Wikipedia or search-API retriever) | Fresh or public information |
+
+```python
+vector_retriever = db.as_retriever(search_kwargs={"k": 3})   # vector retriever
+docs = vector_retriever.invoke("What is the refund policy?")
+```
+
+```mermaid
+flowchart TD
+    Q["❓ Question"] --> R{"Retriever"}
+    R -->|Vector retriever| V[("Vector store")]
+    R -->|Web retriever| W["🌐 Web / search API"]
+    V --> D["Relevant documents"]
+    W --> D
+    D --> LLM["Chat model → grounded answer"]
+```
+
+> ℹ️ Some retrievers and loaders live in `langchain-community` or partner packages, and a few older ones moved to `langchain-classic` in v1. If an import fails, check which package it now lives in.
+
 > 🔗 This is the same RAG idea as the final project of your FastAPI roadmap: LangChain supplies the loaders, splitters, vector stores and retrievers, and FastAPI serves it as an API.
 
 ---
@@ -376,6 +565,26 @@ flowchart TD
 | Predictability | High | Lower, more flexible |
 | Use when | You know the exact workflow | The task needs decisions and tool use |
 
+### Agent types: ReAct vs Tool calling
+
+The architecture table lists two kinds of agents:
+
+| Agent type | How it works |
+|------------|--------------|
+| **ReAct agent** | **Re**asoning + **Act**ing. The model writes its *thought*, picks an *action* (tool), reads the *observation*, then repeats. |
+| **Tool calling agent** | The model uses the provider's **native tool-calling feature** and returns a *structured tool call* (tool name + arguments) instead of free text. |
+
+```mermaid
+flowchart TD
+    Q["Question"] --> TH["💭 Thought<br/>'I need the weather'"]
+    TH --> AC["🛠️ Action<br/>get_weather('Pune')"]
+    AC --> OB["👁️ Observation<br/>'Sunny, 30°C'"]
+    OB --> TH2["💭 Thought<br/>'I can answer now'"]
+    TH2 --> ANS["✅ Final answer"]
+```
+
+> 📝 Modern chat models support tool calling natively, which is more reliable than parsing text. `create_agent` in v1 runs a **tool-calling loop** in the ReAct style (think → act → observe → repeat).
+
 ### Middleware
 
 **Middleware** lets you hook into each step of the agent loop to customise it (v1 feature). Built-in examples include **summarization** (condense long chats), **human-in-the-loop** (ask for approval before sensitive tool calls) and **PII redaction** (hide sensitive info before it reaches the model).
@@ -424,6 +633,44 @@ sequenceDiagram
 |------|----------|---------|
 | **Short-term** | One conversation thread | `InMemorySaver` |
 | **Long-term** | Across threads and sessions | Database-backed store |
+
+### What gets remembered: Message history & Custom state
+
+The architecture table lists two kinds of memory content:
+
+| Memory content | What it holds | Use case |
+|----------------|---------------|----------|
+| **Message history** | The list of human / AI / tool messages so far | Conversations |
+| **Custom state** | Extra fields you define (user name, preferences, a cart, a step counter…) | Stateful interactions |
+
+```python
+from langchain.agents import create_agent, AgentState
+from langgraph.checkpoint.memory import InMemorySaver
+
+class CustomState(AgentState):      # AgentState already contains "messages"
+    user_name: str                  # your own extra field
+
+agent = create_agent(
+    model="openai:gpt-4o-mini",
+    tools=[],
+    state_schema=CustomState,
+    checkpointer=InMemorySaver(),
+)
+
+agent.invoke(
+    {"messages": [{"role": "user", "content": "Hi!"}], "user_name": "Kedar"},
+    {"configurable": {"thread_id": "user-1"}},
+)
+```
+
+```mermaid
+flowchart LR
+    subgraph STATE["Agent state (saved per thread_id)"]
+        MH["messages<br/>(message history)"]
+        CS["user_name, ...<br/>(custom state)"]
+    end
+    STATE --> CP[("Checkpointer")]
+```
 
 For production, use a database-backed checkpointer instead of the in-memory one.
 
@@ -525,6 +772,11 @@ flowchart TD
 | **Structured output** | Get Pydantic objects instead of free text. |
 | **Chains / LCEL** | Connect steps with `\|`: `prompt \| model \| parser`. |
 | **Retrieval (RAG)** | Loader → splitter → embeddings → vector store → retriever. |
+| **Document processing** | Loaders, splitters, transformers: get raw data (PDF, web) ready as chunks. |
+| **Vector Stores** | Chroma, Pinecone, FAISS: store embeddings and do similarity search. |
+| **Retrievers** | Vector retrievers and web retrievers: return relevant documents for a question. |
+| **ReAct vs tool calling agents** | Thought → action → observation loop vs structured native tool calls. |
+| **Message history vs custom state** | Chat messages vs your own extra fields, both saved by the checkpointer. |
 | **Tools** | Python functions the model can call. |
 | **Agents** | The model decides which tools to call, via `create_agent`. |
 | **Middleware** | Hooks into the agent loop (summarize, approve, redact). |
