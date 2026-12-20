@@ -9,8 +9,8 @@ llm = ChatGoogleGenerativeAI(model = "gemini-3.5-flash-lite")
 st.title("AskBuddy - AI QnA Bot")
 st.markdown("My QnA Bot with LangChian and Google Gemini !")
 
-if "messages" not in st.session_state:
 
+if "messages" not in st.session_state:
     st.session_state.messages = []
 
 for message in st.session_state.messages:
@@ -31,16 +31,16 @@ if query:
 
 
 
-while True:
-    query = input("User :")
+# while True:
+#     query = input("User :")
 
-    if query.lower() in ["exit","quit"]:
-        print("Goofbye !")
-        break
+#     if query.lower() in ["exit","quit"]:
+#         print("Goofbye !")
+#         break
 
 
-    result = llm.invoke(query)
+#     result = llm.invoke(query)
 
-    print(f"AI: {result.text}")
+#     print(f"AI: {result.text}")
 
 
