@@ -1,4 +1,4 @@
-# 🦜🔗 LangChain: What It Is & Its Components
+# LangChain: What It Is & Its Components
 
 > Notes on **what LangChain is**, **why it exists**, and how its pieces are **organized**: models, prompts, chains, retrieval, tools, agents, memory, and the wider ecosystem (LangGraph, LangSmith).
 >

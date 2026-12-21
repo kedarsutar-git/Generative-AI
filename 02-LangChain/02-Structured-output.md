@@ -1,6 +1,4 @@
-# 🧱 #9 Structured Output in LangChain
-
-> **TechSimPlus Learnings:** study notes on getting **typed, predictable data** out of an LLM instead of free-form text, using **Pydantic** and `with_structured_output()`.
+# 🧱 Structured Output in LangChain
 
 ---
 
