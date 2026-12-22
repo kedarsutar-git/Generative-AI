@@ -456,7 +456,10 @@ Generative-AI-Roadmap/
 │   ├── 07-Output-Parsers.md
 │   ├── 08-LCEL.md
 │   ├── 09-Streaming.md
-│   └── 10-Async.md
+│   ├── 10-Async.md
+│   ├── 11-LangChain.md
+│   ├── 12-Adding-Memory-to-llm.md
+│   └── 13-Structured-output.md
 ├── 03-AI-Chatbots/
 ├── 04-AI-Agents/
 ├── 05-RAG/
