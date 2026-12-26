@@ -76,22 +76,24 @@ An **AI agent** owns the retrieval. Instead of one fixed search, it **reasons an
 
 ## 2. Diagram 1: Normal RAG
 
-%%{init: {'themeVariables': { 'fontSize': '20px' }, 'flowchart': { 'nodeSpacing': 50, 'rankSpacing': 65, 'padding': 22 }}}%%
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "22px"}, "flowchart": {"useMaxWidth": false, "nodeSpacing": 50, "rankSpacing": 60}}}%%
 flowchart TB
     subgraph IDX["INDEXING (run once)"]
-        direction TB
         PDF["PDF"] --> LS["Document Loader<br/>and Text Splitter"]
         LS --> C1["Text Chunk 1"]
         LS --> C2["Text Chunk 2"]
         LS --> C3["Text Chunk 3"]
         LS --> C4["Text Chunk 4"]
-        C1 & C2 & C3 & C4 --> EM["Embedding<br/>Generation Model"]
+        C1 --> EM["Embedding<br/>Generation Model"]
+        C2 --> EM
+        C3 --> EM
+        C4 --> EM
     end
 
     EM -->|"Embeddings"| DB[("Vector Database")]
 
     subgraph QRY["QUERYING (one search)"]
-        direction TB
         U(["User"]) --> Q(["Query"])
         Q --> EM2["Embedding<br/>Generation Model"]
         EM2 --> QE["Query Embedding"]
@@ -103,9 +105,9 @@ flowchart TB
     QE -->|"Similarity search"| DB
     DB -->|"Top-k matches"| LLM
 
-    style DB fill:#e8f0fe,stroke:#1f4fbf,stroke-width:3px,color:#000,font-size:20px
-    style LLM fill:#efe7fd,stroke:#7c5ccf,stroke-width:3px,color:#000,font-size:20px
-
+    style DB fill:#e8f0fe,stroke:#1f4fbf,stroke-width:3px,color:#000
+    style LLM fill:#efe7fd,stroke:#7c5ccf,color:#000
+```
 
 <details>
 <summary>Text version (shows in any viewer)</summary>
@@ -137,28 +139,31 @@ QUERYING (one search)                                                           
 ---
 
 ## 3. Diagram 2: Agentic RAG
-%%{init: {'themeVariables': { 'fontSize': '20px' }, 'flowchart': { 'nodeSpacing': 50, 'rankSpacing': 65, 'padding': 22 }}}%%
+
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "22px"}, "flowchart": {"useMaxWidth": false, "nodeSpacing": 50, "rankSpacing": 60}}}%%
 flowchart TB
     subgraph IDX["INDEXING (run once)"]
-        direction TB
         PDF["PDF"] --> LS["Document Loader<br/>and Text Splitter"]
         LS --> C1["Text Chunk 1"]
         LS --> C2["Text Chunk 2"]
         LS --> C3["Text Chunk 3"]
         LS --> C4["Text Chunk 4"]
-        C1 & C2 & C3 & C4 --> EM["Embedding<br/>Generation Model"]
+        C1 --> EM["Embedding<br/>Generation Model"]
+        C2 --> EM
+        C3 --> EM
+        C4 --> EM
     end
 
     EM -->|"Embeddings"| DB[("Vector Database")]
 
     subgraph QRY["QUERYING (agentic loop)"]
-        direction TB
         U(["User"]) --> Q(["Query"])
         Q --> AG["AI Agent<br/>LLM + system prompt<br/>decomposes the query"]
         AG --> SQ["Sub-question 1<br/>Sub-question 2<br/>...<br/>Sub-question N"]
         SQ --> RT["retriever_tool(query)<br/>embed query + similarity_search<br/>k = 4"]
         AGG["Aggregate context<br/>(observation)"] --> CHK{"Relevant and<br/>complete?"}
-        CHK -.->|"No: refine the query,<br/>call the tool again"| AG
+        CHK -->|"No: refine the query,<br/>call the tool again"| AG
         CHK -->|"Yes"| LLM["LLM<br/>final answer"]
         LLM --> A["Answer"]
         A --> UR(["User gets the answer"])
@@ -167,12 +172,12 @@ flowchart TB
     RT -->|"Similarity search"| DB
     DB -->|"Top-k matches"| AGG
 
-    style DB fill:#e8f0fe,stroke:#1f4fbf,stroke-width:3px,color:#000,font-size:20px
-    style AG fill:#efe7fd,stroke:#7c5ccf,stroke-width:3px,color:#000,font-size:20px
-    style RT fill:#fff1df,stroke:#e08a1e,stroke-width:3px,color:#000,font-size:20px
-    style CHK fill:#fff7d6,stroke:#c99a06,stroke-width:3px,color:#000,font-size:20px
-    style LLM fill:#dcf5e1,stroke:#2e9e4f,stroke-width:3px,color:#000,font-size:20px
-
+    style DB fill:#e8f0fe,stroke:#1f4fbf,stroke-width:3px,color:#000
+    style AG fill:#efe7fd,stroke:#7c5ccf,stroke-width:3px,color:#000
+    style RT fill:#fff1df,stroke:#e08a1e,stroke-width:3px,color:#000
+    style CHK fill:#fff7d6,stroke:#c99a06,color:#000
+    style LLM fill:#dcf5e1,stroke:#2e9e4f,stroke-width:3px,color:#000
+```
 
 <details>
 <summary>Text version (shows in any viewer)</summary>
