@@ -43,4 +43,3 @@ if query:
 
 #     print(f"AI: {result.text}")
 
-
