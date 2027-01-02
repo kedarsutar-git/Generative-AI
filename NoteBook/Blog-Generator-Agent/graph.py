@@ -21,7 +21,6 @@ def research_node(state:BlogState) -> str:
         audience = state.audience,
         feedback = state.research_feedback
     )
-
     state.research = resarch_data
     state.research_feedback = ""
     return state
